@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Backgrounds -->
+    <color name="bg_root">#080A0D</color>
+    <color name="bg_card">#11151B</color>
+    <color name="bg_module">#181E26</color>
+    <color name="stroke_card">#262F3C</color>
+
+    <!-- Typography -->
+    <color name="text_primary">#F8FAFC</color>
+    <color name="text_secondary">#94A3B8</color>
+    <color name="text_muted">#64748B</color>
+
+    <!-- Motorsport Accents -->
+    <color name="accent_red">#FF2A3C</color>
+    <color name="accent_cyan">#00E5FF</color>
+    <color name="accent_amber">#FFB703</color>
+    <color name="accent_green">#00E676</color>
+
+    <!-- Shift Light LED Inactive -->
+    <color name="led_off">#1E2530</color>
+</resources>
