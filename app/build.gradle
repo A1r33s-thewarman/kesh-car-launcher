@@ -37,4 +37,7 @@ android {
   }
 }
 
-dependencies { implementation 'org.osmdroid:osmdroid-android:6.1.20' }
+dependencies {
+  implementation 'androidx.appcompat:appcompat:1.6.1'
+  implementation 'org.osmdroid:osmdroid-android:6.1.20'
+}

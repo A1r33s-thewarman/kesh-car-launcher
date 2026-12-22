@@ -11,7 +11,7 @@ import android.os.SystemClock;
 
 /**
  * Vehicle telemetry data engine: GPS 0-100 acceleration timer, accelerometer G-force meter,
- * and simulated OBD-II metrics (Battery, Coolant, IAT, Peak Speed, and RPM).
+ * and simulated OBD-II metrics (Battery, Coolant, IAT, demo Peak Speed, and RPM).
  */
 public class ObdTelemetry implements SensorEventListener {
 
@@ -25,12 +25,13 @@ public class ObdTelemetry implements SensorEventListener {
   public float gForce = 0.85f;
   public float currentZeroToHundred = 6.82f;
   public float bestZeroToHundred = 6.75f;
-  public int peakSpeedKmh = 198;
+  public int peakSpeedKmh = 213;
   public int peakRpm = 6800;
 
-  public int rpm = 2400;
+  public int rpm = 6800;
   public int maxRpm = 7200;
   public boolean rMode = true; // true = Telemetry / R-Mode view, false = Map view
+  private float gpsSpeedKmh = Float.NaN;
 
   // 0-100 km/h GPS Timer state
   private long accelStartMs = 0;
@@ -42,8 +43,6 @@ public class ObdTelemetry implements SensorEventListener {
   private final Handler handler = new Handler(Looper.getMainLooper());
   private Listener listener;
   private boolean running = false;
-  private int revDirection = 1; // 1 = rev up, -1 = rev down
-
   public void setListener(Listener l) {
     this.listener = l;
   }
@@ -81,7 +80,7 @@ public class ObdTelemetry implements SensorEventListener {
 
   /** Updates 0-100 km/h timer based on live GPS speed. */
   public void updateGpsSpeed(float speedKmh) {
-    if (speedKmh > peakSpeedKmh) peakSpeedKmh = Math.round(speedKmh);
+    gpsSpeedKmh = speedKmh;
 
     if (speedKmh <= 2f) {
       accelArmed = true;
@@ -101,19 +100,29 @@ public class ObdTelemetry implements SensorEventListener {
     gForce = 0.0f;
   }
 
+  public void clearGpsSpeed() {
+    gpsSpeedKmh = Float.NaN;
+  }
+
+  /** Progressive 9-LED eco estimate; zero means GPS speed is unavailable. */
+  public int getEcoLedCount() {
+    if (Float.isNaN(gpsSpeedKmh) || Float.isInfinite(gpsSpeedKmh)) return 0;
+    float speed = Math.max(0f, gpsSpeedKmh);
+    if (speed < 5f || speed > 105f && speed < 110f) return 7;
+    if (speed < 15f || speed >= 110f && speed <= 115f) return 8;
+    if (speed < 30f || speed > 115f) return 9;
+    if (speed < 40f || speed > 80f && speed < 90f) return 4;
+    if (speed < 50f || speed >= 90f && speed < 100f) return 5;
+    if (speed < 60f || speed >= 100f && speed <= 105f) return 6;
+    if (speed < 70f) return 1;
+    if (speed < 75f) return 2;
+    if (speed <= 80f) return 3;
+    return 0;
+  }
+
   private final Runnable simTask = new Runnable() {
     @Override public void run() {
       if (!running) return;
-
-      // Simulate RPM revving up and down (idling, accelerating, shifting gears)
-      rpm += revDirection * (120 + (int) (Math.random() * 80));
-      if (rpm >= 6800) {
-        rpm = 6800;
-        revDirection = -1; // "shift gear"
-      } else if (rpm <= 1800) {
-        rpm = 1800;
-        revDirection = 1;
-      }
 
       // Small realistic fluctuations
       battVolts = 14.0f + (float) (Math.random() * 0.2);
@@ -141,9 +150,4 @@ public class ObdTelemetry implements SensorEventListener {
     unregisterSensors();
   }
 
-  /** Calculates how many shift lights (0 to 8) should be lit based on current RPM. */
-  public int getShiftLightCount() {
-    float ratio = Math.max(0f, Math.min(1f, (rpm - 2000f) / (maxRpm - 2000f)));
-    return Math.round(ratio * 8f);
-  }
 }

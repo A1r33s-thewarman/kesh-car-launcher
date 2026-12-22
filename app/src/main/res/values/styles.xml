@@ -1,5 +1,5 @@
 <resources>
-  <style name="Theme.KeshCar" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+  <style name="Theme.KeshCar" parent="Theme.AppCompat.DayNight.NoActionBar">
     <item name="android:windowBackground">@color/bg_root</item>
     <item name="android:windowShowWallpaper">false</item>
     <item name="android:statusBarColor">@color/bg_root</item>

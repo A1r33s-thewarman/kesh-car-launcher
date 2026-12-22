@@ -103,6 +103,12 @@
   <string name="offline_delete">Delete</string>
   <string name="offline_delete_confirm">Delete the offline map \"%s\"?</string>
   <string name="offline_choose_area">+ Choose an area to download</string>
+  <string name="offline_import_button">Import .sqlite…</string>
+  <string name="offline_imported">Offline map \"%s\" imported</string>
+  <string name="offline_import_failed">Could not import that file. Select a valid osmdroid SQLite map archive.</string>
+  <string name="offline_import_failed_detail">Could not import map: %s</string>
+  <string name="offline_import_storage_denied">Allow file access to browse for the offline map archive.</string>
+  <string name="offline_import_empty_folder">No SQLite map archives or folders here</string>
   <string name="offline_downloading">⬇ %1$s · %2$d%%</string>
   <string name="offline_done">Offline map \"%s\" ready</string>
   <string name="offline_partial">Offline map \"%1$s\" saved, but %2$d tiles failed (internet dropped?). Download it again to complete it.</string>

@@ -1,6 +1,8 @@
 package io.github.kesh2k.keshcar;
 
 import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.io.File;
@@ -38,6 +40,85 @@ final class OfflineMaps {
   }
 
   static File dir(Context c) { return new File(c.getFilesDir(), "osm"); }
+
+  /** Reads tile coverage from an osmdroid SQLite archive and builds its settings metadata. */
+  static Area inspectArchive(File file, String id, String name) throws Exception {
+    SQLiteDatabase db = SQLiteDatabase.openDatabase(file.getAbsolutePath(), null, SQLiteDatabase.OPEN_READONLY);
+    try {
+      Area area = new Area();
+      area.id = id;
+      area.name = name;
+      area.maxZoom = 0;
+      int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE;
+      int maxX = -1, maxY = -1;
+      try (Cursor cursor = db.rawQuery("SELECT key FROM tiles", null)) {
+        while (cursor.moveToNext()) {
+          long key = cursor.getLong(0);
+          int z, x, y;
+          int decodedZoom = org.osmdroid.util.MapTileIndex.getZoom(key);
+          int decodedX = org.osmdroid.util.MapTileIndex.getX(key);
+          int decodedY = org.osmdroid.util.MapTileIndex.getY(key);
+          if (isTile(key, decodedZoom, decodedX, decodedY)) {
+            z = decodedZoom;
+            x = decodedX;
+            y = decodedY;
+          } else {
+            int[] legacy = decodeLegacyKey(key);
+            if (legacy == null) continue;
+            z = legacy[0];
+            x = legacy[1];
+            y = legacy[2];
+          }
+          if (z > area.maxZoom) {
+            area.maxZoom = z;
+            minX = maxX = x;
+            minY = maxY = y;
+          } else if (z == area.maxZoom) {
+            minX = Math.min(minX, x);
+            minY = Math.min(minY, y);
+            maxX = Math.max(maxX, x);
+            maxY = Math.max(maxY, y);
+          }
+          area.tiles++;
+        }
+      }
+      if (area.tiles == 0 || maxX < 0 || maxY < 0) throw new IllegalArgumentException("The selected database contains no supported map tiles.");
+      int n = 1 << area.maxZoom;
+      area.west = minX * 360.0 / n - 180.0;
+      area.east = (maxX + 1) * 360.0 / n - 180.0;
+      area.north = tileLatitude(minY, n);
+      area.south = tileLatitude(maxY + 1, n);
+      try (Cursor cursor = db.rawQuery("SELECT provider FROM tiles WHERE provider IS NOT NULL AND provider != '' LIMIT 1", null)) {
+        area.source = cursor.moveToFirst() ? cursor.getString(0) : "";
+      }
+      return area;
+    } finally {
+      db.close();
+    }
+  }
+
+  static boolean isTile(long key, int z, int x, int y) {
+    if (z < 0 || z > 22 || x < 0 || y < 0 || x >= (1 << z) || y >= (1 << z)) return false;
+    return org.osmdroid.util.MapTileIndex.getTileIndex(z, x, y) == key;
+  }
+
+  static int[] decodeLegacyKey(long key) {
+    if (key < 0) return null;
+    for (int z = 0; z <= 22; z++) {
+      long size = 1L << z;
+      long y = key % size;
+      long packed = key >> z;
+      long x = packed % size;
+      long prefix = packed >> z;
+      if (prefix == z && (((prefix * size + x) * size) + y) == key)
+        return new int[]{z, (int) x, (int) y};
+    }
+    return null;
+  }
+
+  static double tileLatitude(int y, int tileCount) {
+    return Math.toDegrees(Math.atan(Math.sinh(Math.PI * (1 - 2.0 * y / tileCount))));
+  }
 
   static int tileX(double lon, int z) {
     int n = 1 << z;

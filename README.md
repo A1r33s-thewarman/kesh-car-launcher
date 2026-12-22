@@ -111,6 +111,11 @@ adb shell appops set $P SYSTEM_ALERT_WINDOW allow   # optional
    The card shows the number of tiles and the approximate size.
 4. Tap **Download** and give it a name. A small chip on the map shows the progress (tap it to cancel).
 
+To use an existing osmdroid SQLite map, copy it somewhere the HUD can browse (for example
+`Android/data/io.github.kesh2k.keshcar/files`), then open **Settings → Offline maps → Import .sqlite…** and select it.
+If the HUD has no document-picker app, Kesh Car opens its built-in browser, starting in that app folder. The launcher
+copies the archive into its private map folder and registers its tile coverage automatically.
+
 Downloaded areas live in the app's private storage (`files/osm/area-*.sqlite`), are used before the internet and are
 never trimmed like the normal tile cache. Settings lists them with their size; **Show** moves the map there and
 **Delete** removes them.
