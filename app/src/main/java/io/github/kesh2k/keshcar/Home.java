@@ -135,6 +135,41 @@ public class Home extends AppCompatActivity {
   TextView tvBatt, tvCoolant, tvIat, tvPeakG, tvAccel;
   TextView tvMetricZero, tvMetricZeroSub, tvMetricG, tvMetricGSub, tvMetricCoolant, tvMetricIat, tvMetricPeak, tvMetricRpm;
   SpeedZoneLightsView speedZoneLights;
+  ImageView ivVtecBadge;
+  private float prevEcoSpeed = 0f;
+  private float prevSpeedKmh = -1f;
+  private long prevLocationTimeMs = 0L;
+
+  private final Runnable vtecResetRunnable = () -> {
+    if (ivVtecBadge != null) {
+      ivVtecBadge.setColorFilter(0xFF334155);
+      ivVtecBadge.setAlpha(0.45f);
+    }
+  };
+
+  public int updateEcoLedBar(float speedKmh, boolean isAggressive) {
+    float speed = Math.max(0f, speedKmh);
+    float avgSpeed = (prevEcoSpeed + speed) / 2f;
+    prevEcoSpeed = speed;
+    int baseLeds = ObdTelemetry.computeEcoLedCount(avgSpeed);
+    int finalLeds = isAggressive ? Math.min(9, baseLeds + 3) : baseLeds;
+    triggerVtecIllumination(isAggressive);
+    return finalLeds;
+  }
+
+  public int updateEcoLedBar(float speedKmh) {
+    return updateEcoLedBar(speedKmh, false);
+  }
+
+  private void triggerVtecIllumination(boolean isAggressive) {
+    if (ivVtecBadge == null) return;
+    if (isAggressive) {
+      ivVtecBadge.setColorFilter(0xFFFF2A3C);
+      ivVtecBadge.setAlpha(1.0f);
+      ui.removeCallbacks(vtecResetRunnable);
+      ui.postDelayed(vtecResetRunnable, 1200L);
+    }
+  }
   GForceRadarView gForceRadar;
   View telemetryView, mapContainer;
   TextView rModeBtn;
@@ -268,7 +303,10 @@ public class Home extends AppCompatActivity {
     if (tvMetricPeak != null) setIfChanged(tvMetricPeak, telemetry.peakSpeedKmh + " km/h");
     if (tvMetricRpm != null) setIfChanged(tvMetricRpm, "SIM · RPM " + String.format(Locale.US, "%,d", telemetry.rpm));
     if (gForceRadar != null) gForceRadar.setG(telemetry.gForce);
-    if (speedZoneLights != null) speedZoneLights.setCount(telemetry.getEcoLedCount());
+    if (speedZoneLights != null) {
+      float currentSpeedKmh = lastMps >= 0 ? lastMps * 3.6f : (telemetry.getGpsSpeedKmh() > 0 ? telemetry.getGpsSpeedKmh() : 0f);
+      speedZoneLights.setCount(updateEcoLedBar(currentSpeedKmh));
+    }
   }
 
   @Override protected void onStart() {
@@ -622,22 +660,53 @@ public class Home extends AppCompatActivity {
     titleBoxParams.topMargin = hud(10);
     header.addView(titleBox, titleBoxParams);
 
-    FrameLayout shiftHousing = new FrameLayout(this);
+    LinearLayout centerBox = new LinearLayout(this);
+    centerBox.setOrientation(LinearLayout.VERTICAL);
+    centerBox.setGravity(Gravity.CENTER_HORIZONTAL);
+    FrameLayout.LayoutParams centerBoxParams = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+    centerBoxParams.topMargin = hud(4);
+
+    LinearLayout shiftHousing = new LinearLayout(this);
+    shiftHousing.setOrientation(LinearLayout.HORIZONTAL);
+    shiftHousing.setGravity(Gravity.CENTER_VERTICAL);
     shiftHousing.setBackground(new ShiftHousingDrawable());
-    shiftHousing.setPadding(hud(16), hud(5), hud(16), hud(5));
+    shiftHousing.setPadding(hud(14), hud(4), hud(14), hud(4));
+
     speedZoneLights = new SpeedZoneLightsView(this);
-    FrameLayout.LayoutParams ledParams = new FrameLayout.LayoutParams(-1, -1, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+    speedZoneLights.setCount(updateEcoLedBar(0f, false));
+    LinearLayout.LayoutParams ledParams = new LinearLayout.LayoutParams(hud(210), hud(20));
     shiftHousing.addView(speedZoneLights, ledParams);
-    FrameLayout.LayoutParams shiftParams = new FrameLayout.LayoutParams(hud(264), hud(28), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-    header.addView(shiftHousing, shiftParams);
+
+    View divider = new View(this);
+    divider.setBackgroundColor(0xFF262F3C);
+    LinearLayout.LayoutParams divParams = new LinearLayout.LayoutParams(hud(1), hud(14));
+    divParams.leftMargin = hud(8);
+    divParams.rightMargin = hud(8);
+    shiftHousing.addView(divider, divParams);
+
+    ivVtecBadge = new ImageView(this);
+    ivVtecBadge.setId(R.id.iv_vtec_badge);
+    ivVtecBadge.setImageResource(R.drawable.ic_vtec_badge);
+    ivVtecBadge.setContentDescription("VTEC Indicator");
+    ivVtecBadge.setScaleType(ImageView.ScaleType.FIT_CENTER);
+    ivVtecBadge.setColorFilter(0xFF334155);
+    ivVtecBadge.setAlpha(0.45f);
+    LinearLayout.LayoutParams vtecParams = new LinearLayout.LayoutParams(hud(64), hud(11));
+    shiftHousing.addView(ivVtecBadge, vtecParams);
+
+    LinearLayout.LayoutParams shiftParams = new LinearLayout.LayoutParams(-2, hud(28));
+    shiftParams.gravity = Gravity.CENTER_HORIZONTAL;
+    centerBox.addView(shiftHousing, shiftParams);
 
     ImageView badge = new ImageView(this);
     badge.setImageResource(R.drawable.ic_r_telemetry_badge);
     badge.setContentDescription("R Telemetry");
-    FrameLayout.LayoutParams badgeParams = new FrameLayout.LayoutParams(
-        hud(116), hud(22), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-    badgeParams.topMargin = hud(34);
-    header.addView(badge, badgeParams);
+    LinearLayout.LayoutParams badgeParams = new LinearLayout.LayoutParams(hud(116), hud(18));
+    badgeParams.topMargin = hud(5);
+    badgeParams.gravity = Gravity.CENTER_HORIZONTAL;
+    centerBox.addView(badge, badgeParams);
+
+    header.addView(centerBox, centerBoxParams);
 
     rModeBtn = dashboardText(9, TXT, "sans-serif-bold");
     rModeBtn.setText("R-MODE / CONFIG");
@@ -2446,6 +2515,7 @@ public class Home extends AppCompatActivity {
       telemetry.clearGpsSpeed();
       speedNum.setText("--");
       streetLabel.setText(R.string.gps_off_label);
+      if (speedZoneLights != null) speedZoneLights.setCount(updateEcoLedBar(0f));
       onTelemetryUpdate();
     }
   };
@@ -2521,10 +2591,22 @@ public class Home extends AppCompatActivity {
     float dist = prevLoc == null ? 0 : prevLoc.distanceTo(l);
     float secs = prevLoc == null ? 0 : (l.getTime() - prevLoc.getTime()) / 1000f;
     float mps = l.hasSpeed() ? l.getSpeed() : (secs > 0 ? dist / secs : 0);
+    if (mps < 0.83f || (l.hasAccuracy() && l.getAccuracy() > 35f)) mps = 0f;
     int kmh = Math.round(mps * 3.6f);
-    telemetry.updateGpsSpeed(mps * 3.6f);
+
+    long nowMs = l.getTime() > 0 ? l.getTime() : SystemClock.elapsedRealtime();
+    float rawSpeedKmh = mps * 3.6f;
+    float dtSeconds = (prevLocationTimeMs > 0 && nowMs > prevLocationTimeMs) ? (nowMs - prevLocationTimeMs) / 1000f : 0f;
+    float accelKmhPerSec = (dtSeconds > 0.2f && prevSpeedKmh >= 0f) ? (rawSpeedKmh - prevSpeedKmh) / dtSeconds : 0f;
+    prevSpeedKmh = rawSpeedKmh;
+    prevLocationTimeMs = nowMs;
+
+    boolean isAggressive = (rawSpeedKmh >= 20f) && (accelKmhPerSec >= 6.5f) && (!l.hasAccuracy() || l.getAccuracy() < 25f);
+
+    telemetry.updateGpsSpeed(rawSpeedKmh);
     lastMps = mps;
     showSpeed();
+    if (speedZoneLights != null) speedZoneLights.setCount(updateEcoLedBar(rawSpeedKmh, isAggressive));
     // heading: the GPS bearing while moving; otherwise computed from the displacement (some GPS chips don't send it)
     if (l.hasBearing() && mps > 1.5f) { heading = l.getBearing(); headingOk = true; }
     else if (prevLoc != null && dist >= 8) { heading = (prevLoc.bearingTo(l) + 360) % 360; headingOk = true; }

@@ -32,6 +32,7 @@ public class ObdTelemetry implements SensorEventListener {
   public int maxRpm = 7200;
   public boolean rMode = true; // true = Telemetry / R-Mode view, false = Map view
   private float gpsSpeedKmh = Float.NaN;
+  private float prevEcoSpeed = 0f;
 
   // 0-100 km/h GPS Timer state
   private long accelStartMs = 0;
@@ -104,20 +105,34 @@ public class ObdTelemetry implements SensorEventListener {
     gpsSpeedKmh = Float.NaN;
   }
 
-  /** Progressive 9-LED eco estimate; zero means GPS speed is unavailable. */
+  public float getGpsSpeedKmh() {
+    return gpsSpeedKmh;
+  }
+
+  /** Progressive 9-LED eco estimate; returns 9 at idle (0 km/h) or when GPS speed is uninitialized. */
   public int getEcoLedCount() {
-    if (Float.isNaN(gpsSpeedKmh) || Float.isInfinite(gpsSpeedKmh)) return 0;
-    float speed = Math.max(0f, gpsSpeedKmh);
-    if (speed < 5f || speed > 105f && speed < 110f) return 7;
-    if (speed < 15f || speed >= 110f && speed <= 115f) return 8;
-    if (speed < 30f || speed > 115f) return 9;
-    if (speed < 40f || speed > 80f && speed < 90f) return 4;
-    if (speed < 50f || speed >= 90f && speed < 100f) return 5;
-    if (speed < 60f || speed >= 100f && speed <= 105f) return 6;
-    if (speed < 70f) return 1;
-    if (speed < 75f) return 2;
-    if (speed <= 80f) return 3;
-    return 0;
+    float rawSpeed = (Float.isNaN(gpsSpeedKmh) || Float.isInfinite(gpsSpeedKmh)) ? 0f : Math.max(0f, gpsSpeedKmh);
+    float avgSpeed = (prevEcoSpeed + rawSpeed) / 2f;
+    prevEcoSpeed = rawSpeed;
+    return computeEcoLedCount(avgSpeed);
+  }
+
+  public static int computeEcoLedCount(float speedKmh) {
+    if (speedKmh < 5f) return 9;
+    if (speedKmh < 15f) return 8;
+    if (speedKmh < 30f) return 7;
+    if (speedKmh < 40f) return 6;
+    if (speedKmh < 50f) return 5;
+    if (speedKmh < 60f) return 4;
+    if (speedKmh < 70f) return 3;
+    if (speedKmh < 75f) return 2;
+    if (speedKmh <= 80f) return 1;
+    if (speedKmh < 90f) return 4;
+    if (speedKmh < 100f) return 5;
+    if (speedKmh <= 105f) return 6;
+    if (speedKmh < 110f) return 7;
+    if (speedKmh <= 115f) return 8;
+    return 9;
   }
 
   private final Runnable simTask = new Runnable() {

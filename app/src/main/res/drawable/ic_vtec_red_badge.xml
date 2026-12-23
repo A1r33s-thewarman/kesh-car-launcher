@@ -1,0 +1,28 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="104dp"
+    android:height="22dp"
+    android:viewportWidth="1228"
+    android:viewportHeight="249">
+    <path
+        android:pathData="M54,0 L1174,0 A54,54 0 0,1 1228,54 L1228,195 A54,54 0 0,1 1174,249 L54,249 A54,54 0 0,1 0,195 L0,54 A54,54 0 0,1 54,0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="0"
+                android:startY="0"
+                android:endX="1228"
+                android:endY="0"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#FFFF333F"/>
+                <item android:offset="0.5" android:color="#FFF52230"/>
+                <item android:offset="1.0" android:color="#FFD90429"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <group android:translateX="102" android:translateY="48">
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M 786 28 L 782 39 L 782 109 L 790 127 L 805 141 L 815 145 L 1014 145 L 1014 106 L 853 106 L 843 101 L 838 94 L 838 57 L 844 49 L 854 47 L 1013 48 L 1013 8 L 817 8 L 798 15 Z M 793 34 L 802 23 L 817 17 L 1005 18 L 1004 39 L 847 39 L 836 44 L 831 50 L 829 56 L 829 94 L 833 103 L 843 112 L 854 115 L 1005 116 L 1004 137 L 815 136 L 809 133 L 799 124 L 791 108 L 791 40 Z M 537 8 L 537 109 L 543 126 L 557 139 L 575 145 L 772 145 L 772 107 L 622 107 L 609 103 L 599 95 L 754 93 L 754 59 L 592 58 L 593 46 L 771 46 L 771 8 Z M 547 17 L 762 18 L 761 38 L 583 38 L 583 67 L 746 68 L 745 85 L 583 85 L 593 102 L 605 111 L 623 116 L 763 117 L 762 136 L 574 136 L 561 131 L 552 123 L 546 110 Z M 284 8 L 316 48 L 318 49 L 376 50 L 376 146 L 445 146 L 446 49 L 526 49 L 526 8 Z M 304 18 L 518 18 L 517 40 L 437 40 L 436 137 L 385 136 L 384 40 L 322 40 Z M 10 8 L 148 146 L 266 50 L 309 50 L 277 9 L 211 8 L 148 58 L 99 8 Z M 33 18 L 95 17 L 148 70 L 214 17 L 271 17 L 290 40 L 263 41 L 148 134 Z" />
+    </group>
+</vector>
